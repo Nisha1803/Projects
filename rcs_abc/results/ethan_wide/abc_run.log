@@ -11,3 +11,5 @@ Prior box (HM ranges +/- 10 ):
 lower -16.25 -5.75 -10.00    -17     -5 -10.00 -9.75 -10.00      10
 upper   7.25 20.00  13.25      7     21  14.25 16.00  13.25      50
 one simulation: 6.8 s on this machine -> roughly 7.1 h for 15,000 sims on 4 cores
+gen 0: eps = 162.287  (prior sample of 200)
+gen 1: eps = 19.347  acc = 0.770  ESS = 168  sims so far = 500  (406.7 s)
