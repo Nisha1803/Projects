@@ -65,20 +65,16 @@ sim <- make_ethan_simulator(file.path(proj, "Functions"), rcs_data, start_year =
                             storms = storms, base_model = BASE_MODEL)
 simulate <- function(theta) as.vector(sim(theta)[, stats, drop = FALSE])
 
-# Union of the history-matching ranges R7-R10 (manuscript Table 4), truncated
-# with HMParameters.R's constraint_reasonable_logits so ABC and HM share a prior.
-reasonable_logits <- function(th) {
-  (th[["b_ph0"]] + th[["b_ph1"]] + th[["b_ph2"]] <= 3.5) &&
-    (th[["b_rcs0"]] + th[["b_rcs1"]] + th[["b_rcs2"]] <= 4.75) &&
-    (th[["b_ph0"]] + 0.5 * th[["b_ph1"]] + 0.25 * th[["b_ph2"]] >= -5.5) &&
-    (th[["b_rcs0"]] + 0.5 * th[["b_rcs1"]] + 0.25 * th[["b_rcs2"]] >= -5.75)
-}
+# Box = union of the history-matching ranges R7-R10 (manuscript Table 4).
+# No longer truncated by HMParameters.R's constraint_reasonable_logits: that
+# hand-set screen (best-case logit caps 3.5 / 4.75) tilted every coefficient's
+# prior toward low values. The run in results/ethan/ (Nov 2026) used it.
 prior <- make_uniform_prior(
   lower = c(b_ph0 = -6.25, b_ph1 = 4.25, b_ph2 = 0, b_rcs0 = -7, b_rcs1 = 5,
             b_rcs2 = 0, b_st0 = 0.25, b_st1 = 0, r_storm = 20),
   upper = c(b_ph0 = -2.75, b_ph1 = 10, b_ph2 = 3.25, b_rcs0 = -3, b_rcs1 = 11,
             b_rcs2 = 4.25, b_st0 = 6, b_st1 = 3.25, r_storm = 40),
-  integer = "r_storm", constraint = reasonable_logits)
+  integer = "r_storm")
 
 tt <- system.time(invisible(simulate(prior$sample(1)[1, ])))[["elapsed"]]
 message(sprintf("one simulation: %.1f s on this machine -> roughly %.1f h for 15,000 sims on %d cores",

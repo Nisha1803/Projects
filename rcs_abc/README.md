@@ -122,6 +122,8 @@ sbatch scripts/run_abc_ethan.slurm /path/to/ethan_project   # project with Funct
   because it has 2 records (`ABC_YEARS` to change).
 - **Prior**: the union of history-matching ranges R7-R10 (Table 4), truncated with
   `constraint_reasonable_logits` from `HMParameters.R`.
+  **Update:** `run_abc_ethan.R` no longer applies that constraint (plain uniform box).
+  The results below were produced with it.
 
 ### Storm schedule bug in CellularAutomata.R
 
