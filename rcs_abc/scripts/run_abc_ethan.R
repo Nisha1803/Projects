@@ -65,16 +65,19 @@ sim <- make_ethan_simulator(file.path(proj, "Functions"), rcs_data, start_year =
                             storms = storms, base_model = BASE_MODEL)
 simulate <- function(theta) as.vector(sim(theta)[, stats, drop = FALSE])
 
-# Box = union of the history-matching ranges R7-R10 (manuscript Table 4).
-# No longer truncated by HMParameters.R's constraint_reasonable_logits: that
-# hand-set screen (best-case logit caps 3.5 / 4.75) tilted every coefficient's
-# prior toward low values. The run in results/ethan/ (Nov 2026) used it.
-prior <- make_uniform_prior(
-  lower = c(b_ph0 = -6.25, b_ph1 = 4.25, b_ph2 = 0, b_rcs0 = -7, b_rcs1 = 5,
-            b_rcs2 = 0, b_st0 = 0.25, b_st1 = 0, r_storm = 20),
-  upper = c(b_ph0 = -2.75, b_ph1 = 10, b_ph2 = 3.25, b_rcs0 = -3, b_rcs1 = 11,
-            b_rcs2 = 4.25, b_st0 = 6, b_st1 = 3.25, r_storm = 40),
-  integer = "r_storm")
+# Box = union of the history-matching ranges R7-R10 (manuscript Table 4),
+# widened by ABC_RANGE_PAD (default 10) on both sides of every parameter, with
+# no floor: coefficients may go negative. r_storm stays an integer.
+# No longer truncated by HMParameters.R's constraint_reasonable_logits.
+# The Nov 2026 run in results/ethan/ used pad 0 plus that constraint.
+pad <- env_num("ABC_RANGE_PAD", 10)
+hm_lower <- c(b_ph0 = -6.25, b_ph1 = 4.25, b_ph2 = 0, b_rcs0 = -7, b_rcs1 = 5,
+              b_rcs2 = 0, b_st0 = 0.25, b_st1 = 0, r_storm = 20)
+hm_upper <- c(b_ph0 = -2.75, b_ph1 = 10, b_ph2 = 3.25, b_rcs0 = -3, b_rcs1 = 11,
+              b_rcs2 = 4.25, b_st0 = 6, b_st1 = 3.25, r_storm = 40)
+prior <- make_uniform_prior(lower = hm_lower - pad, upper = hm_upper + pad,
+                            integer = "r_storm")
+cat("Prior box (HM ranges +/-", pad, "):\n"); print(rbind(lower = prior$lower, upper = prior$upper))
 
 tt <- system.time(invisible(simulate(prior$sample(1)[1, ])))[["elapsed"]]
 message(sprintf("one simulation: %.1f s on this machine -> roughly %.1f h for 15,000 sims on %d cores",
@@ -83,14 +86,15 @@ message(sprintf("one simulation: %.1f s on this machine -> roughly %.1f h for 15
 # ---- 5. ABC-SMC ----
 # ABC_SETUP_ONLY=1 stops here (used by plot_real_abc.R to rebuild the simulator).
 if (Sys.getenv("ABC_SETUP_ONLY", "0") != "1") {
-dir.create("results/ethan", recursive = TRUE, showWarnings = FALSE)
+out_dir <- Sys.getenv("ABC_OUT", "results/ethan_wide")
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 fit <- abc_smc(simulate, prior, obs, n_particles = n_particles, alpha = 0.5,
                max_gen = max_gen, min_acc_rate = 0.01, ncores = ncores,
-               checkpoint = "results/ethan/abc_checkpoint.rds",
+               checkpoint = file.path(out_dir, "abc_checkpoint.rds"),
                resume = Sys.getenv("ABC_RESUME", "0") == "1")
 fit$obs_tab <- obs_tab; fit$stats <- stats; fit$storms <- storms
-saveRDS(fit, "results/ethan/abc_fit.rds")
+saveRDS(fit, file.path(out_dir, "abc_fit.rds"))
 tab <- posterior_table(fit)
 print(round(tab, 3))
-write.csv(tab, "results/ethan/abc_posterior.csv")
+write.csv(tab, file.path(out_dir, "abc_posterior.csv"))
 }

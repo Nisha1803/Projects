@@ -2,19 +2,21 @@
 #
 #   Rscript scripts/plot_real_abc.R /path/to/ethan_project
 #
-# Reads results/ethan/abc_checkpoint.rds (last completed generation), rebuilds
+# Reads $ABC_OUT/abc_checkpoint.rds (default results/ethan_wide; set
+# ABC_OUT=results/ethan ABC_RANGE_PAD=0 for the Nov 2026 run, whose prior was
+# also constrained) (last completed generation), rebuilds
 # the simulator exactly as run_abc_ethan.R does, and writes
-#   results/ethan/abc_posterior.csv
-#   results/ethan/figures/{01..05}_*.png
+#   $ABC_OUT/abc_posterior.csv
+#   $ABC_OUT/figures/{01..05}_*.png
 # Shrinkage is measured against the TRUNCATED prior (constraint applied), not
 # the bounding box, so a parameter the data says nothing about scores ~0.
 Sys.setenv(ABC_SETUP_ONLY = "1")
-source("scripts/run_abc_ethan.R")      # gives prior, rcs_data, storms, stats, obs, ...
+source("scripts/run_abc_ethan.R")      # gives out_dir, prior, rcs_data, storms, stats, obs, ...
 set.seed(11)
 n_pp <- as.integer(Sys.getenv("PP_DRAWS", "60"))
-out <- "results/ethan/figures"; dir.create(out, recursive = TRUE, showWarnings = FALSE)
+out <- file.path(out_dir, "figures"); dir.create(out, recursive = TRUE, showWarnings = FALSE)
 
-ck <- readRDS("results/ethan/abc_checkpoint.rds")
+ck <- readRDS(file.path(out_dir, "abc_checkpoint.rds"))
 H <- ck$history; last <- H[[length(H)]]
 X <- last$theta; w <- last$weights / sum(last$weights)
 P <- prior$sample(20000)
@@ -39,10 +41,10 @@ tab <- t(sapply(nms, function(nm) {
     post_mean = sum(w * X[, nm]), prior_q05 = pq[[1]], prior_q95 = pq[[2]],
     shrink = 1 - (qq[3] - qq[1]) / (pq[[2]] - pq[[1]]))
 }))
-write.csv(round(tab, 4), "results/ethan/abc_posterior.csv")
+write.csv(round(tab, 4), file.path(out_dir, "abc_posterior.csv"))
 cat("\nPosterior after generation", last$gen, "(eps =", round(last$eps, 3), ",",
     last$n_sim, "simulations, ESS =", round(last$ess), ")\n"); print(round(tab, 2))
-C <- cov2cor(cov.wt(X, w)$cov); write.csv(round(C, 3), "results/ethan/abc_posterior_cor.csv")
+C <- cov2cor(cov.wt(X, w)$cov); write.csv(round(C, 3), file.path(out_dir, "abc_posterior_cor.csv"))
 
 # ---- 1. marginals ----
 open_png("01_posterior_marginals.png", 1800, 1450)
@@ -87,7 +89,7 @@ dev.off()
 # ---- 3. tolerance schedule ----
 open_png("03_tolerance_schedule.png", 1500, 850)
 base_par(mar = c(4, 4, 2, 2))
-eps <- sapply(H, `[[`, "eps"); ns <- sapply(H, `[[`, "n_sim"); acc <- sapply(H, function(h) h$acc_rate %||% NA)
+eps <- sapply(H, `[[`, "eps"); ns <- sapply(H, `[[`, "n_sim"); acc <- sapply(H, function(h) if (is.null(h$acc_rate)) NA else h$acc_rate)
 plot(ns, eps, type = "b", pch = 19, col = COL$post, log = "y", xlab = "Cumulative simulations",
      ylab = "Tolerance eps (log scale)")
 text(ns, eps, ifelse(is.na(acc), "", sprintf("acc %.0f%%", 100 * acc)), pos = 4, cex = 0.8, col = COL$ink2)
@@ -105,7 +107,7 @@ draw_prior <- prior$sample(n_pp)
 run <- function(M) par_map(seq_len(nrow(M)), function(i) sim_pp(M[i, ]), ncores)
 t0 <- Sys.time(); pp_post <- run(draw_post); pp_prior <- run(draw_prior)
 cat("predictive sims:", round(difftime(Sys.time(), t0, units = "mins"), 1), "min\n")
-saveRDS(list(post = pp_post, prior = pp_prior, years = pp_years), "results/ethan/predictive.rds")
+saveRDS(list(post = pp_post, prior = pp_prior, years = pp_years), file.path(out_dir, "predictive.rds"))
 obs_pp <- observed_summaries(rcs_data, pp_years)
 
 band <- function(L, v) apply(sapply(L, function(s) s[, v]), 1, quantile, c(.05, .5, .95), na.rm = TRUE)
