@@ -33,3 +33,4 @@ lower -16.25 -5.75 -10.00    -17     -5 -10.00 -9.75 -10.00      10
 upper   7.25 20.00  13.25      7     21  14.25 16.00  13.25      50
 one simulation: 5.7 s on this machine -> roughly 5.9 h for 15,000 sims on 4 cores
 resuming after gen 6 (eps = 5.080, 12900 sims so far)
+gen 7: eps = 4.153  acc = 0.018  ESS = 162  sims so far = 24000  (14089.7 s)
