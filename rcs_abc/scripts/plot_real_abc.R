@@ -50,7 +50,7 @@ C <- cov2cor(cov.wt(X, w)$cov); write.csv(round(C, 3), file.path(out_dir, "abc_p
 open_png("01_posterior_marginals.png", 1800, 1450)
 layout(rbind(1, matrix(2:10, 3, byrow = TRUE)), heights = c(0.1, 1, 1, 1))
 base_par(mar = c(0, 0, 0, 0)); plot.new()
-legend("center", horiz = TRUE, bty = "n", legend = c("Prior (truncated uniform)", paste("Posterior, gen", last$gen)),
+legend("center", horiz = TRUE, bty = "n", legend = c("Prior", paste("Posterior, gen", last$gen)),
        col = c(COL$prior, COL$post), lwd = c(8, 2.5), cex = 1)
 for (nm in nms) {
   base_par(mar = c(3.2, 1, 2, 1))
