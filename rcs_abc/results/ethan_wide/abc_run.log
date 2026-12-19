@@ -34,3 +34,18 @@ upper   7.25 20.00  13.25      7     21  14.25 16.00  13.25      50
 one simulation: 5.7 s on this machine -> roughly 5.9 h for 15,000 sims on 4 cores
 resuming after gen 6 (eps = 5.080, 12900 sims so far)
 gen 7: eps = 4.153  acc = 0.018  ESS = 162  sims so far = 24000  (14089.7 s)
+--- resumed after container restart at 06:18 ---
+START_YEAR = 2016 | PHRAG seed cells (records <= START_YEAR): 130 | RCS introduction cells (2017): 137 
+
+Observed summaries (km2; fronts in km from the grid's west edge):
+      area n_rcs west east
+2021 50302   216  327  827
+2022 59138   255  327  906
+2023 62833   273  317  906
+Storms per tick (2017-2023): 7 4 5 8 4 3 2
+Prior box (HM ranges +/- 10 ):
+       b_ph0 b_ph1  b_ph2 b_rcs0 b_rcs1 b_rcs2 b_st0  b_st1 r_storm
+lower -16.25 -5.75 -10.00    -17     -5 -10.00 -9.75 -10.00      10
+upper   7.25 20.00  13.25      7     21  14.25 16.00  13.25      50
+one simulation: 6.1 s on this machine -> roughly 6.4 h for 15,000 sims on 4 cores
+resuming after gen 7 (eps = 4.153, 24000 sims so far)
